@@ -15,7 +15,7 @@
   .rs{--plum:#413851;--coral:#EC6872;--cream:#f7f5f0;--ink:#24202b;--soft:#7a7482;--line:#e4e0d8;--rule:#cfc9bd;
     font-family:"Futura PT",Futura,Jost,"Century Gothic","Avenir Next",sans-serif;color:var(--ink);font-size:11px;line-height:1.4;max-width:7.6in;margin:0 auto;font-variant-numeric:tabular-nums}
   .rs *{box-sizing:border-box}
-  .rs .page+.page{break-before:page;page-break-before:always}
+  .rs .pgbrk{display:block;height:0;margin:0;padding:0;border:0;break-after:page;page-break-after:always}
   .rs .hd{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:10px;border-bottom:2px solid var(--plum)}
   .rs .mark{font-size:9px;font-weight:600;letter-spacing:.32em;color:var(--coral)}
   .rs h1{margin:2px 0 0;font-size:24px;font-weight:600;letter-spacing:-.01em;color:var(--plum)}
@@ -62,19 +62,29 @@
   .rs .pack .ord{font-weight:600}
   .rs .pack .items b{font-weight:600}
   .rs .empty{margin-top:20px;padding:28px;text-align:center;color:var(--soft);border:1px dashed var(--rule);border-radius:6px}
-  @media screen{.rs .page+.page{margin-top:56px;border-top:1px dashed var(--rule)}}
-  @media print{.rs{max-width:none}.rs *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rs tr{break-inside:avoid}}`;
+  @media screen{.rs .pgbrk{margin:36px 0 28px;border-top:1px dashed var(--rule)}}
+  @media print{.rs{width:7.6in!important;max-width:none!important;margin:0}.rs .page.fit{zoom:var(--fit,1)}.rs *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rs tr{break-inside:avoid}}`;
 
   // Shrink the roaster and bagging pages just enough to fit one letter sheet
   // (8.5 x 11 with 0.45in margins = 7.6 x 10.1in printable). The pack list flows onto extra pages instead.
   function fitPages(doc) {
-    var max = 10.1 * 96 * 0.95;
-    var pages = (doc || document).querySelectorAll(".rs .page.fit");
-    for (var i = 0; i < pages.length; i++) {
-      var p = pages[i];
-      p.style.zoom = "";
-      var h = p.scrollHeight;
-      if (h > max) p.style.zoom = Math.max(0.62, max / h).toFixed(3);
+    doc = doc || document;
+    var roots = doc.querySelectorAll(".rs");
+    for (var r = 0; r < roots.length; r++) {
+      var root = roots[r];
+      // Measure on an off-screen copy laid out at the real printable width (7.6in),
+      // so a narrow phone screen doesn't skew the result.
+      var clone = root.cloneNode(true);
+      clone.style.cssText = "position:absolute;left:-20000px;top:0;width:7.6in;max-width:none;visibility:hidden";
+      doc.body.appendChild(clone);
+      var max = 10.1 * 96 * 0.95;
+      var src = clone.querySelectorAll(".page.fit"), dst = root.querySelectorAll(".page.fit");
+      for (var i = 0; i < src.length && i < dst.length; i++) {
+        var h = src[i].scrollHeight;
+        dst[i].style.setProperty("--fit", h > max ? Math.max(0.6, max / h).toFixed(3) : "1");
+        dst[i].style.zoom = "";
+      }
+      clone.remove();
     }
   }
 
@@ -165,7 +175,7 @@
       <table class="pack" style="margin-top:12px"><thead><tr><th></th><th style="width:52px">Order</th><th style="width:150px">Customer</th><th style="width:78px">Placed</th><th>Bags</th></tr></thead><tbody>${orderRows}</tbody></table>
       <div class="foot">Mark each order fulfilled in Shopify as it ships — the next pull drops it off automatically.</div></div>`;
 
-    return `<div class="rs">${roaster}${bagger}${pack}</div>`;
+    return `<div class="rs">${roaster}<div class="pgbrk"></div>${bagger}<div class="pgbrk"></div>${pack}</div>`;
   }
 
   const api = { render, CSS, FONT_LINK, fitPages, FIT_SRC: fitPages.toString() };
