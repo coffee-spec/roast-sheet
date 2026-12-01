@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=816">
+  <title>Nostalgica Roast Sheet</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    @page { size: letter; margin: 0.45in; }
+    body { margin: 0; background: #f7f5f0; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+    .bar { display: flex; gap: 8px; align-items: center; padding: 10px 14px; background: #413851; color: #fff; }
+    .bar b { margin-right: auto; letter-spacing: .03em; }
+    .bar button { font: inherit; font-size: 15px; border: 0; border-radius: 6px; padding: 9px 16px; background: #FFD66B; color: #413851; font-weight: 700; }
+    #paper { background: #fff; width: 8.5in; margin: 16px auto; padding: .45in; box-sizing: border-box; }
+    .err { padding: 24px; color: #b23a44; }
+    @media print { .bar { display: none; } body { background: #fff; } #paper { width: auto; margin: 0; padding: 0; } }
+  </style>
+  <style id="sheet-css"></style>
+</head>
+<body>
+  <div class="bar"><b>NOSTALGICA · Roast sheet</b><button id="print">Print</button></div>
+  <div id="paper"></div>
+  <script src="config.js?v=20261201d"></script>
+  <script src="render.js?v=20261201d"></script>
+  <script>
+  (async function () {
+    const $ = (id) => document.getElementById(id);
+    $("sheet-css").textContent = RoastRender.CSS;
+    $("print").addEventListener("click", () => window.print());
+    try {
+      const m = location.hash.match(/d=([zj])([A-Za-z0-9_-]+)/);
+      if (!m) throw new Error("No sheet data in this link. Open it from Roast Sheet in Shopify.");
+      const b64 = m[2].replace(/-/g, "+").replace(/_/g, "/");
+      const bin = atob(b64 + "===".slice((b64.length + 3) % 4));
+      let bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      if (m[1] === "z") {
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+      }
+      const sheet = JSON.parse(new TextDecoder().decode(bytes));
+      $("paper").innerHTML = RoastRender.render(sheet, window.ROAST_CONFIG);
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      RoastRender.fitPages(document);
+      window.addEventListener("beforeprint", () => RoastRender.fitPages(document));
+      setTimeout(() => window.print(), 400);
+    } catch (e) {
+      $("paper").innerHTML = `<div class="err">${String(e.message || e)}</div>`;
+    }
+  })();
+  </script>
+</body>
+</html>
