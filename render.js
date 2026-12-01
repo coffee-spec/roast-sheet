@@ -62,8 +62,21 @@
   .rs .pack .ord{font-weight:600}
   .rs .pack .items b{font-weight:600}
   .rs .empty{margin-top:20px;padding:28px;text-align:center;color:var(--soft);border:1px dashed var(--rule);border-radius:6px}
-  @media screen{.rs .page+.page{margin-top:36px;padding-top:28px;border-top:1px dashed var(--rule)}}
+  @media screen{.rs .page+.page{margin-top:56px;border-top:1px dashed var(--rule)}}
   @media print{.rs{max-width:none}.rs *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rs tr{break-inside:avoid}}`;
+
+  // Shrink the roaster and bagging pages just enough to fit one letter sheet
+  // (8.5 x 11 with 0.45in margins = 7.6 x 10.1in printable). The pack list flows onto extra pages instead.
+  function fitPages(doc) {
+    var max = 10.1 * 96 * 0.95;
+    var pages = (doc || document).querySelectorAll(".rs .page.fit");
+    for (var i = 0; i < pages.length; i++) {
+      var p = pages[i];
+      p.style.zoom = "";
+      var h = p.scrollHeight;
+      if (h > max) p.style.zoom = Math.max(0.62, max / h).toFixed(3);
+    }
+  }
 
   function hint(c) {
     const frac = c.exactBatches - Math.floor(c.exactBatches);
@@ -118,7 +131,7 @@
       return parent + c.components.map((k) => row(k, "comp", `${esc(k.name)} <span class="dim">· ${k.ratio} of ${total}</span>`)).join("");
     }).join("");
 
-    const roaster = `<div class="page">${header("Roast sheet", s)}${stats}${noteBox}
+    const roaster = `<div class="page fit">${header("Roast sheet", s)}${stats}${noteBox}
       <div class="sec"><h2>Roaster</h2><span>Weights in lb</span></div>
       <table><thead><tr><th>Coffee</th><th class="r">Roasted need</th><th class="c">Batches</th><th class="r">Green</th><th class="r">Extra</th><th>Done</th></tr></thead>
       <tbody>${roastRows}
@@ -136,7 +149,7 @@
     const bagStats = `<div class="stats" style="grid-template-columns:repeat(${Math.min(s.sizeColumns.length + 1, 5)},1fr)">
       <div><small>Total bags</small><strong>${Object.values(s.totals.bagsBySize).reduce((t, v) => t + v, 0)}</strong></div>
       ${s.sizeColumns.slice(0, 4).map((sz) => `<div><small>${sz} bags</small><strong>${s.totals.bagsBySize[sz]}</strong></div>`).join("")}</div>`;
-    const bagger = `<div class="page">${header("Bagging sheet", s)}${bagStats}
+    const bagger = `<div class="page fit">${header("Bagging sheet", s)}${bagStats}
       <div class="sec"><h2>Bags to fill</h2><span>Totals across all open orders</span></div>
       <table><thead><tr><th>Coffee</th><th>Grind</th>${s.sizeColumns.map((sz) => `<th class="c">${sz}</th>`).join("")}<th class="r">Lb</th><th>Done</th></tr></thead>
       <tbody>${bagRows}
@@ -144,7 +157,7 @@
       <div class="foot">Subscription bags are whole bean.</div></div>`;
 
     // ---------- page 3: pack and ship ----------
-    const orderRows = s.orders.slice().reverse().map((o) => {
+    const orderRows = s.orders.slice().sort((x, y) => new Date(x.createdAt) - new Date(y.createdAt)).map((o) => {
       const parts = o.items.map((b) => `<b>${b.bags}×</b> ${esc(b.coffee)} ${b.sizeLabel}${b.grind !== "Whole bean" ? ` <span class="dim">(${esc(b.grind)})</span>` : ""}`);
       return `<tr><td style="width:22px">${boxes(1)}</td><td class="ord">${esc(o.name)}</td><td>${o.customer ? esc(o.customer) : `<span class="z">—</span>`}</td><td class="dim">${fmtDay(o.createdAt)}</td><td class="items">${parts.join(" &nbsp;·&nbsp; ")}</td></tr>`;
     }).join("");
@@ -155,7 +168,7 @@
     return `<div class="rs">${roaster}${bagger}${pack}</div>`;
   }
 
-  const api = { render, CSS, FONT_LINK };
+  const api = { render, CSS, FONT_LINK, fitPages, FIT_SRC: fitPages.toString() };
   if (typeof module !== "undefined") module.exports = api;
   else root.RoastRender = api;
 })(this);

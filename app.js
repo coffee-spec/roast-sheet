@@ -23,6 +23,7 @@
       const sheet = RoastSheet.buildSheet(orders, { config: CONFIG, truncated, warnings, lookbackDays: parseInt($("days").value, 10) });
       html = RoastRender.render(sheet, CONFIG);
       $("paper").innerHTML = html;
+      fit();
       $("status").textContent = `Pulled ${new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} · ${sheet.orders.length} orders · ${sheet.totals.batches} batches · ${Math.round(sheet.totals.roastedLb)} lb roasted`;
     } catch (e) {
       $("paper").innerHTML = `<div class="err">Couldn't load orders: ${String(e.message || e)}<br>Check that your staff account has access to orders, then press Refresh.</div>`;
@@ -34,10 +35,16 @@
 
   // Standalone printable page in a new tab — fallback if printing inside the admin frame is blocked.
   function openTab() {
-    const doc = `<!doctype html><html><head><meta charset="utf-8"><title>Roast sheet</title>${RoastRender.FONT_LINK}<style>@page{size:letter;margin:0.45in}body{margin:0}${RoastRender.CSS}</style></head><body>${html}<script>setTimeout(()=>print(),300)<\/script></body></html>`;
+    const doc = `<!doctype html><html><head><meta charset="utf-8"><title>Roast sheet</title>${RoastRender.FONT_LINK}<style>@page{size:letter;margin:0.45in}body{margin:0}${RoastRender.CSS}</style></head><body>${html}<script>${RoastRender.FIT_SRC};(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){fitPages(document);setTimeout(function(){print()},250)})<\/script></body></html>`;
     const url = URL.createObjectURL(new Blob([doc], { type: "text/html" }));
     window.open(url, "_blank");
   }
+
+  function fit() {
+    RoastRender.fitPages(document);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => RoastRender.fitPages(document));
+  }
+  window.addEventListener("beforeprint", () => RoastRender.fitPages(document));
 
   $("refresh").addEventListener("click", load);
   $("days").addEventListener("change", load);
