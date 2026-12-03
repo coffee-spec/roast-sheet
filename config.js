@@ -4,6 +4,10 @@
     // How far back to look for open orders (counted from the start of today).
     lookbackDays: 7,
 
+    // Empty bag + valve + labels. Shopify product weights include this so shipping labels are right;
+    // the sheet subtracts it when it has to fall back to weight to find a bag size.
+    bagWeightOz: 1.5,
+
     // Batch size (green lb) and moisture loss per coffee type.
     batches: {
       blend: { label: "Blend", greenLb: 16, moistureLoss: 0.13 },
