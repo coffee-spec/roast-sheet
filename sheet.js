@@ -149,7 +149,7 @@
     }
     if (!pts) return null;
     const hit = (config.boxes || []).find((x) => pts <= x.points && n2 <= x.max2lb && n5 <= x.max5lb);
-    return hit ? hit.name : "Split — 2 boxes";
+    return hit ? hit.name : "Custom";
   }
 
   function whoOf(o) {
