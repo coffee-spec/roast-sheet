@@ -52,14 +52,18 @@
     const isOz = /^o/i.test(m[4]);
     return { count, lb: isOz ? n / 16 : n, label: isOz ? `${trim(n)} oz` : `${trim(n)} lb` };
   }
-  function weightToSize(w) {
+  // Fallback when no size is in the names. Shopify weights include the empty bag
+  // (config.bagWeightOz), so take that off before snapping to a standard bag size.
+  function weightToSize(w, config) {
     if (!w || !w.value) return null;
     const lb = { POUNDS: 1, OUNCES: 1 / 16, GRAMS: 1 / 453.592, KILOGRAMS: 2.20462 }[w.unit] * w.value;
     if (!lb) return null;
-    // Snap to common bag sizes so 907 g reads as 2 lb.
+    const bagLb = ((config && config.bagWeightOz) || 0) / 16;
+    // Snap to common bag sizes so 907 g reads as 2 lb. Try net-of-bag first, then the raw weight.
     const std = [5, 2, 1, 0.75, 0.5, 0.25];
-    const hit = std.find((s) => Math.abs(s - lb) / s < 0.04);
-    const v = hit || Math.round(lb * 100) / 100;
+    const snap = (x) => std.find((s) => Math.abs(s - x) / s < 0.04);
+    const hit = snap(lb - bagLb) || snap(lb);
+    const v = hit || Math.round((lb - bagLb) * 100) / 100;
     return { count: 1, lb: v, label: v < 1 ? `${trim(v * 16)} oz` : `${trim(v)} lb` };
   }
   function trim(n) { return String(Math.round(n * 100) / 100); }
@@ -122,7 +126,7 @@
 
     const sizeOpt = opts.find((o) => /size/i.test(o.name));
     const size = parseSize(sizeOpt && sizeOpt.value) || parseSize(li.variantTitle) || parseSize(p.title) ||
-      weightToSize(li.variant && li.variant.inventoryItem && li.variant.inventoryItem.measurement && li.variant.inventoryItem.measurement.weight);
+      weightToSize(li.variant && li.variant.inventoryItem && li.variant.inventoryItem.measurement && li.variant.inventoryItem.measurement.weight, config);
     const coffee = canon(p.title);
     if (!size) return { bags: [], unknown: `${coffee} (bag size not found)` };
     const tagType = typeFromTags(p.tags);
@@ -132,6 +136,20 @@
 
   function typeOf(coffee, tagType, config, learned) {
     return tagType || learned[coffee] || config.knownTypes[coffee] || "blend";
+  }
+
+  // Pick the smallest box from config.boxes that fits the order's bags.
+  function boxFor(items, config) {
+    let pts = 0, n2 = 0, n5 = 0;
+    for (const b of items) {
+      const lb = b.sizeLb;
+      if (lb >= 4) { n5 += b.bags; pts += 8 * b.bags * Math.ceil(lb / 5); }
+      else if (lb >= 1) { n2 += b.bags; pts += 4 * b.bags * Math.ceil(lb / 2); }
+      else pts += b.bags * (lb <= 0.25 ? 0.5 : Math.ceil(lb / 0.5));
+    }
+    if (!pts) return null;
+    const hit = (config.boxes || []).find((x) => pts <= x.points && n2 <= x.max2lb && n5 <= x.max5lb);
+    return hit ? hit.name : "Split — 2 boxes";
   }
 
   function whoOf(o) {
@@ -178,7 +196,7 @@
           s.sizes[b.sizeLabel] = (s.sizes[b.sizeLabel] || 0) + b.bags;
         }
       }
-      if (items.length) orders.push({ name: o.name, customer: whoOf(o), createdAt: o.createdAt, status: o.displayFulfillmentStatus, items });
+      if (items.length) orders.push({ name: o.name, customer: whoOf(o), createdAt: o.createdAt, status: o.displayFulfillmentStatus, items, box: boxFor(items, config) });
     }
 
     // size columns, biggest first
@@ -238,7 +256,7 @@
     };
   }
 
-  const api = { fetchOrders, buildSheet, parseSize, weightToSize, QUERY };
+  const api = { fetchOrders, buildSheet, parseSize, weightToSize, boxFor, QUERY };
   if (typeof module !== "undefined") module.exports = api;
   else root.RoastSheet = api;
 })(this);

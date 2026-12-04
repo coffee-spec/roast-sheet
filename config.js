@@ -4,6 +4,22 @@
     // How far back to look for open orders (counted from the start of today).
     lookbackDays: 7,
 
+    // Empty bag + valve + labels. Shopify product weights include this so shipping labels are right;
+    // the sheet subtracts it when it has to fall back to weight to find a bag size.
+    bagWeightOz: 1.5,
+
+    // Shipping boxes, smallest first. The pack list prints the first box an order fits.
+    // Points: 8 oz bag = 1, 4 oz = 0.5, 2 lb = 4, 5 lb = 8. max2lb / max5lb cap how many
+    // of those bags physically fit. Change here if the box lineup changes.
+    boxes: [
+      { name: "6x4x4",   points: 3,  max2lb: 0, max5lb: 0 },
+      { name: "8x6x6",   points: 5,  max2lb: 1, max5lb: 0 },
+      { name: "10x8x6",  points: 9,  max2lb: 2, max5lb: 1 },
+      { name: "12x8x8",  points: 16, max2lb: 2, max5lb: 1 },
+      { name: "12x10x8", points: 16, max2lb: 4, max5lb: 2 },
+      { name: "18x8x8",  points: 24, max2lb: 6, max5lb: 3 },
+    ],
+
     // Batch size (green lb) and moisture loss per coffee type.
     batches: {
       blend: { label: "Blend", greenLb: 16, moistureLoss: 0.13 },

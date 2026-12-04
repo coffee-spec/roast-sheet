@@ -60,6 +60,7 @@
   .rs .pack td{padding:6px}
   .rs .pack tr:nth-child(even) td{background:#fbfaf7}
   .rs .pack .ord{font-weight:600}
+  .rs .pack .box{font-weight:700;font-size:13px;color:var(--plum);white-space:nowrap}
   .rs .pack .items b{font-weight:600}
   .rs .empty{margin-top:20px;padding:28px;text-align:center;color:var(--soft);border:1px dashed var(--rule);border-radius:6px}
   @media screen{.rs .pgbrk{margin:36px 0 28px;border-top:1px dashed var(--rule)}}
@@ -169,10 +170,10 @@
     // ---------- page 3: pack and ship ----------
     const orderRows = s.orders.slice().sort((x, y) => new Date(x.createdAt) - new Date(y.createdAt)).map((o) => {
       const parts = o.items.map((b) => `<b>${b.bags}×</b> ${esc(b.coffee)} ${b.sizeLabel}${b.grind !== "Whole bean" ? ` <span class="dim">(${esc(b.grind)})</span>` : ""}`);
-      return `<tr><td style="width:22px">${boxes(1)}</td><td class="ord">${esc(o.name)}</td><td>${o.customer ? esc(o.customer) : `<span class="z">—</span>`}</td><td class="dim">${fmtDay(o.createdAt)}</td><td class="items">${parts.join(" &nbsp;·&nbsp; ")}</td></tr>`;
+      return `<tr><td style="width:22px">${boxes(1)}</td><td class="ord">${esc(o.name)}</td><td>${o.customer ? esc(o.customer) : `<span class="z">—</span>`}</td><td class="dim">${fmtDay(o.createdAt)}</td><td class="box">${o.box ? esc(o.box) : ""}</td><td class="items">${parts.join(" &nbsp;·&nbsp; ")}</td></tr>`;
     }).join("");
     const pack = `<div class="page">${header("Pack and ship list", s, `Pulled ${fmtTime(s.generatedAt)} · ${s.orders.length} orders, oldest first`)}
-      <table class="pack" style="margin-top:12px"><thead><tr><th></th><th style="width:52px">Order</th><th style="width:150px">Customer</th><th style="width:78px">Placed</th><th>Bags</th></tr></thead><tbody>${orderRows}</tbody></table>
+      <table class="pack" style="margin-top:12px"><thead><tr><th></th><th style="width:52px">Order</th><th style="width:150px">Customer</th><th style="width:78px">Placed</th><th style="width:70px">Box</th><th>Bags</th></tr></thead><tbody>${orderRows}</tbody></table>
       <div class="foot">Mark each order fulfilled in Shopify as it ships — the next pull drops it off automatically.</div></div>`;
 
     return `<div class="rs">${roaster}<div class="pgbrk"></div>${bagger}<div class="pgbrk"></div>${pack}</div>`;
