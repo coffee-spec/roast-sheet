@@ -138,6 +138,20 @@
     return tagType || learned[coffee] || config.knownTypes[coffee] || "blend";
   }
 
+  // Pick the smallest box from config.boxes that fits the order's bags.
+  function boxFor(items, config) {
+    let pts = 0, n2 = 0, n5 = 0;
+    for (const b of items) {
+      const lb = b.sizeLb;
+      if (lb >= 4) { n5 += b.bags; pts += 8 * b.bags * Math.ceil(lb / 5); }
+      else if (lb >= 1) { n2 += b.bags; pts += 4 * b.bags * Math.ceil(lb / 2); }
+      else pts += b.bags * (lb <= 0.25 ? 0.5 : Math.ceil(lb / 0.5));
+    }
+    if (!pts) return null;
+    const hit = (config.boxes || []).find((x) => pts <= x.points && n2 <= x.max2lb && n5 <= x.max5lb);
+    return hit ? hit.name : "Split — 2 boxes";
+  }
+
   function whoOf(o) {
     const sa = o.shippingAddress || {};
     const cust = (o.customer && o.customer.displayName) || sa.name || "";
@@ -182,7 +196,7 @@
           s.sizes[b.sizeLabel] = (s.sizes[b.sizeLabel] || 0) + b.bags;
         }
       }
-      if (items.length) orders.push({ name: o.name, customer: whoOf(o), createdAt: o.createdAt, status: o.displayFulfillmentStatus, items });
+      if (items.length) orders.push({ name: o.name, customer: whoOf(o), createdAt: o.createdAt, status: o.displayFulfillmentStatus, items, box: boxFor(items, config) });
     }
 
     // size columns, biggest first
@@ -242,7 +256,7 @@
     };
   }
 
-  const api = { fetchOrders, buildSheet, parseSize, weightToSize, QUERY };
+  const api = { fetchOrders, buildSheet, parseSize, weightToSize, boxFor, QUERY };
   if (typeof module !== "undefined") module.exports = api;
   else root.RoastSheet = api;
 })(this);
