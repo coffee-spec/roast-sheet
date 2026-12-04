@@ -62,6 +62,24 @@
   .rs .pack .ord{font-weight:600}
   .rs .pack .box{font-weight:700;font-size:13px;color:var(--plum);white-space:nowrap}
   .rs .pack .items b{font-weight:600}
+  .rs .cards{margin-top:12px;display:grid;gap:8px}
+  .rs .card{border:1px solid var(--rule);border-radius:7px;overflow:hidden;break-inside:avoid}
+  .rs .ch{display:flex;align-items:center;gap:10px;padding:7px 10px;background:var(--cream);border-bottom:1px solid var(--line)}
+  .rs .ch .bx i{width:14px;height:14px}
+  .rs .on{font-size:15px;font-weight:700;color:var(--plum);min-width:52px}
+  .rs .who{flex:1;font-size:12px;font-weight:600}
+  .rs .who em{display:block;font-style:normal;font-weight:400;font-size:9.5px;color:var(--soft)}
+  .rs .boxpill{display:inline-flex;flex-direction:column;align-items:center;padding:3px 10px;border-radius:5px;background:var(--plum);color:#fff;font-size:14px;font-weight:700;line-height:1.1}
+  .rs .boxpill small{font-size:7.5px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;opacity:.75}
+  .rs .lines{padding:3px 10px}
+  .rs .ln{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
+  .rs .ln:last-child{border-bottom:0}
+  .rs .qty{font-size:18px;font-weight:700;color:var(--ink);min-width:18px;text-align:right;line-height:1}
+  .rs .x{color:var(--soft);font-size:11px;margin-left:-4px}
+  .rs .sz{display:inline-block;min-width:44px;text-align:center;padding:2px 7px;border:1.5px solid var(--plum);border-radius:4px;font-size:11.5px;font-weight:700;color:var(--plum)}
+  .rs .cf{flex:1;font-size:13px;font-weight:600}
+  .rs .gr{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+  .rs .gr.g{color:#fff;background:var(--coral);padding:2px 7px;border-radius:4px;font-weight:600}
   .rs .empty{margin-top:20px;padding:28px;text-align:center;color:var(--soft);border:1px dashed var(--rule);border-radius:6px}
   @media screen{.rs .pgbrk{margin:36px 0 28px;border-top:1px dashed var(--rule)}}
   @media print{.rs{width:7.6in!important;max-width:none!important;margin:0}.rs .page.fit{zoom:var(--fit,1)}.rs *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rs tr{break-inside:avoid}}`;
@@ -168,13 +186,24 @@
       <div class="foot">Subscription bags are whole bean.</div></div>`;
 
     // ---------- page 3: pack and ship ----------
-    const orderRows = s.orders.slice().sort((x, y) => new Date(x.createdAt) - new Date(y.createdAt)).map((o) => {
-      const parts = o.items.map((b) => `<b>${b.bags}×</b> ${esc(b.coffee)} ${b.sizeLabel}${b.grind !== "Whole bean" ? ` <span class="dim">(${esc(b.grind)})</span>` : ""}`);
-      return `<tr><td style="width:22px">${boxes(1)}</td><td class="ord">${esc(o.name)}</td><td>${o.customer ? esc(o.customer) : `<span class="z">—</span>`}</td><td class="dim">${fmtDay(o.createdAt)}</td><td class="box">${o.box ? esc(o.box) : ""}</td><td class="items">${parts.join(" &nbsp;·&nbsp; ")}</td></tr>`;
+    // One card per order: order #, customer, box up top; one line per bag below
+    // (big count, size, coffee, grind), so a packer can read it at arm's length.
+    const totalBags = (o) => o.items.reduce((t, b) => t + b.bags, 0);
+    const orderCards = s.orders.slice().sort((x, y) => new Date(x.createdAt) - new Date(y.createdAt)).map((o) => {
+      const lines = o.items.map((b) => {
+        const ground = b.grind !== "Whole bean";
+        return `<div class="ln"><span class="qty">${b.bags}</span><span class="x">×</span><span class="sz">${esc(b.sizeLabel)}</span>
+          <span class="cf">${esc(b.coffee)}</span><span class="gr${ground ? " g" : ""}">${esc(b.grind)}</span>${boxes(b.bags > 6 ? 1 : b.bags)}</div>`;
+      }).join("");
+      return `<div class="card">
+        <div class="ch"><span class="ck">${boxes(1)}</span><span class="on">${esc(o.name)}</span>
+          <span class="who">${o.customer ? esc(o.customer) : `<span class="z">No name</span>`}<em>${fmtDay(o.createdAt)} · ${totalBags(o)} bag${totalBags(o) === 1 ? "" : "s"}</em></span>
+          ${o.box ? `<span class="boxpill"><small>Box</small>${esc(o.box)}</span>` : ""}</div>
+        <div class="lines">${lines}</div></div>`;
     }).join("");
     const pack = `<div class="page">${header("Pack and ship list", s, `Pulled ${fmtTime(s.generatedAt)} · ${s.orders.length} orders, oldest first`)}
-      <table class="pack" style="margin-top:12px"><thead><tr><th></th><th style="width:52px">Order</th><th style="width:150px">Customer</th><th style="width:78px">Placed</th><th style="width:70px">Box</th><th>Bags</th></tr></thead><tbody>${orderRows}</tbody></table>
-      <div class="foot">Mark each order fulfilled in Shopify as it ships — the next pull drops it off automatically.</div></div>`;
+      <div class="cards">${orderCards}</div>
+      <div class="foot">Tick a box for each bag as it goes in. Mark the order fulfilled in Shopify when it ships — the next pull drops it off.</div></div>`;
 
     return `<div class="rs">${roaster}<div class="pgbrk"></div>${bagger}<div class="pgbrk"></div>${pack}</div>`;
   }
